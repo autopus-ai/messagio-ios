@@ -1,0 +1,117 @@
+{
+  "description": "How a client SDK treats one CIG04 answer (x-sdk-guidance.retry_statuses). Each case is one batch holding one anonymous track, sent with analytics consent granted. network_error true means the request never got an answer (status is then null). outcome accepted: the item leaves the queue and is not retried (per-item rejections included). retry: the item stays queued and a backed-off retry is scheduled. drop: the item leaves the queue, the batch is reported dropped and nothing is retried. 401 identity_token_invalid follows x-sdk-guidance.identity_token_rejected and is not a case here.",
+  "cases": [
+    {
+      "name": "accepted",
+      "network_error": false,
+      "status": 200,
+      "retry_after": null,
+      "body": {"accepted": 1, "duplicate": 0, "rejected": []},
+      "outcome": "accepted"
+    },
+    {
+      "name": "per-item profile_cap_reached inside a 200 answer",
+      "network_error": false,
+      "status": 200,
+      "retry_after": null,
+      "body": {"accepted": 0, "duplicate": 0, "rejected": [{"index": 0, "code": "profile_cap_reached"}]},
+      "outcome": "accepted"
+    },
+    {
+      "name": "network failure",
+      "network_error": true,
+      "status": null,
+      "retry_after": null,
+      "body": null,
+      "outcome": "retry"
+    },
+    {
+      "name": "rate limited with Retry-After",
+      "network_error": false,
+      "status": 429,
+      "retry_after": "2",
+      "body": {"error": {"code": "rate_limited", "message": "rate limit exceeded"}},
+      "outcome": "retry"
+    },
+    {
+      "name": "monthly quota spent",
+      "network_error": false,
+      "status": 429,
+      "retry_after": null,
+      "body": {"error": {"code": "crm_quota_exceeded", "message": "monthly quota exceeded"}},
+      "outcome": "retry"
+    },
+    {
+      "name": "429 without an error body",
+      "network_error": false,
+      "status": 429,
+      "retry_after": null,
+      "body": null,
+      "outcome": "retry"
+    },
+    {
+      "name": "profile cap reached is final",
+      "network_error": false,
+      "status": 429,
+      "retry_after": null,
+      "body": {"error": {"code": "profile_cap_reached", "message": "profile cap reached"}},
+      "outcome": "drop"
+    },
+    {
+      "name": "profile cap reached is final even with Retry-After",
+      "network_error": false,
+      "status": 429,
+      "retry_after": "30",
+      "body": {"error": {"code": "profile_cap_reached", "message": "profile cap reached"}},
+      "outcome": "drop"
+    },
+    {
+      "name": "internal error",
+      "network_error": false,
+      "status": 500,
+      "retry_after": null,
+      "body": {"error": {"code": "internal_error", "message": "internal error"}},
+      "outcome": "retry"
+    },
+    {
+      "name": "unavailable without a body",
+      "network_error": false,
+      "status": 503,
+      "retry_after": null,
+      "body": null,
+      "outcome": "retry"
+    },
+    {
+      "name": "validation failed",
+      "network_error": false,
+      "status": 400,
+      "retry_after": null,
+      "body": {"error": {"code": "validation_failed", "message": "invalid batch"}},
+      "outcome": "drop"
+    },
+    {
+      "name": "unknown key",
+      "network_error": false,
+      "status": 401,
+      "retry_after": null,
+      "body": {"error": {"code": "unauthorized", "message": "unauthorized"}},
+      "outcome": "drop"
+    },
+    {
+      "name": "app id not allowed",
+      "network_error": false,
+      "status": 403,
+      "retry_after": null,
+      "body": {"error": {"code": "app_id_not_allowed", "message": "app id not allowed"}},
+      "outcome": "drop"
+    },
+    {
+      "name": "batch too large",
+      "network_error": false,
+      "status": 413,
+      "retry_after": null,
+      "body": {"error": {"code": "batch_too_large", "message": "batch too large"}},
+      "outcome": "drop"
+    }
+  ]
+}

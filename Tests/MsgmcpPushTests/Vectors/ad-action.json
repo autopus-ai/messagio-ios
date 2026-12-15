@@ -1,0 +1,260 @@
+{
+  "description": "The 수신거부 action of an advertising push (push-client.schema.json x-semantics.actions; design §6.2). cases: the actions an SDK draws for a push (render of payload-render.json): an ad push (android msgmcp_ad 1, ios aps.category MSGMCP_AD or msgmcp.ad true, web ad true) always ends with msgmcp_unsubscribe labelled 수신거부; on ios and android it opens the SDK consent screen with no login; on web it is the msgmcp_unsubscribe entry of actions and opens unsubscribe_url (the hosted page). Customer buttons come first and at most 2 are read, so an ad push shows at most 3 actions. A tap on it posts no receipt. consent: the identify item the consent screen opened from the action sends when the user turns ad push off (it carries action_id msgmcp_unsubscribe and may only DENY; see consent-wording.json for validation).",
+  "unsubscribe_action": {
+    "id": "msgmcp_unsubscribe",
+    "label": "수신거부",
+    "ios_category": "MSGMCP_AD"
+  },
+  "hosted_unsubscribe_base": "https://messag.io/u/p/",
+  "cases": [
+    {
+      "name": "android ad push with two buttons has three actions",
+      "platform": "android",
+      "golden": "android_ad",
+      "message": {
+        "msgmcp_ad": "1",
+        "msgmcp_body": "(광고) 메시지오 | 가을 신상품을 확인하세요.\n무료 수신거부: 알림 하단 [수신거부]",
+        "msgmcp_buttons": "[{\"id\":\"msgmcp_btn_1\",\"label\":\"쿠폰 받기\",\"url\":\"https://shop.example.com/coupon\"},{\"id\":\"msgmcp_btn_2\",\"label\":\"앱에서 보기\",\"url\":\"shopapp://sale\"}]",
+        "msgmcp_image": "https://cdn.example.com/push/fall.png",
+        "msgmcp_rt": "rt.v1.ad-token",
+        "msgmcp_title": "(광고) 메시지오 | 오늘만 20% 할인",
+        "msgmcp_unsubscribe_action": "msgmcp_unsubscribe",
+        "msgmcp_unsubscribe_label": "수신거부",
+        "msgmcp_unsubscribe_url": "https://messag.io/u/p/ut.v1.device-token",
+        "msgmcp_url": "https://shop.example.com/sale",
+        "msgmcp_v": "1"
+      },
+      "expected_actions": [
+        {
+          "id": "msgmcp_btn_1",
+          "label": "쿠폰 받기",
+          "opens": "link",
+          "target": "https://shop.example.com/coupon",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_btn_2",
+          "label": "앱에서 보기",
+          "opens": "deep_link",
+          "target": "shopapp://sale",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_unsubscribe",
+          "label": "수신거부",
+          "opens": "consent_screen",
+          "target": null,
+          "receipt": null
+        }
+      ]
+    },
+    {
+      "name": "ios ad category opens the consent screen",
+      "platform": "ios",
+      "golden": "ios_ad",
+      "message": {
+        "aps": {
+          "alert": {
+            "title": "(광고) 메시지오 | 오늘만 20% 할인",
+            "body": "(광고) 메시지오 | 가을 신상품을 확인하세요.\n무료 수신거부: 알림 하단 [수신거부]"
+          },
+          "badge": 3,
+          "sound": "chime.caf",
+          "category": "MSGMCP_AD",
+          "mutable-content": 1
+        },
+        "msgmcp": {
+          "v": 1,
+          "url": "https://shop.example.com/sale",
+          "image": "https://cdn.example.com/push/fall.png",
+          "buttons": [
+            {
+              "id": "msgmcp_btn_1",
+              "label": "쿠폰 받기",
+              "url": "https://shop.example.com/coupon"
+            },
+            {
+              "id": "msgmcp_btn_2",
+              "label": "앱에서 보기",
+              "url": "shopapp://sale"
+            }
+          ],
+          "ad": true,
+          "unsubscribe_url": "https://messag.io/u/p/ut.v1.device-token"
+        },
+        "msgmcp_rt": "rt.v1.ad-token"
+      },
+      "expected_actions": [
+        {
+          "id": "msgmcp_btn_1",
+          "label": "쿠폰 받기",
+          "opens": "link",
+          "target": "https://shop.example.com/coupon",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_btn_2",
+          "label": "앱에서 보기",
+          "opens": "deep_link",
+          "target": "shopapp://sale",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_unsubscribe",
+          "label": "수신거부",
+          "opens": "consent_screen",
+          "target": null,
+          "receipt": null
+        }
+      ]
+    },
+    {
+      "name": "web ad push opens the hosted page",
+      "platform": "web",
+      "golden": "web_ad",
+      "message": {
+        "v": 1,
+        "title": "(광고) 메시지오 | 오늘만 20% 할인",
+        "body": "(광고) 메시지오 | 가을 신상품을 확인하세요.\n무료 수신거부: 알림 하단 [수신거부]",
+        "icon": "https://cdn.example.com/icon-192.png",
+        "image": "https://cdn.example.com/push/fall.png",
+        "url": "https://shop.example.com/sale",
+        "actions": [
+          {
+            "action": "msgmcp_btn_1",
+            "title": "쿠폰 받기",
+            "url": "https://shop.example.com/coupon"
+          },
+          {
+            "action": "msgmcp_btn_2",
+            "title": "앱에서 보기",
+            "url": "shopapp://sale"
+          },
+          {
+            "action": "msgmcp_unsubscribe",
+            "title": "수신거부",
+            "url": "https://messag.io/u/p/ut.v1.device-token"
+          }
+        ],
+        "require_interaction": true,
+        "ad": true,
+        "unsubscribe_url": "https://messag.io/u/p/ut.v1.device-token",
+        "msgmcp_rt": "rt.v1.ad-token"
+      },
+      "expected_actions": [
+        {
+          "id": "msgmcp_btn_1",
+          "label": "쿠폰 받기",
+          "opens": "link",
+          "target": "https://shop.example.com/coupon",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_btn_2",
+          "label": "앱에서 보기",
+          "opens": "deep_link",
+          "target": "shopapp://sale",
+          "receipt": "opened"
+        },
+        {
+          "id": "msgmcp_unsubscribe",
+          "label": "수신거부",
+          "opens": "link",
+          "target": "https://messag.io/u/p/ut.v1.device-token",
+          "receipt": null
+        }
+      ]
+    },
+    {
+      "name": "android ad push without buttons",
+      "platform": "android",
+      "message": {
+        "msgmcp_v": "1",
+        "msgmcp_title": "(광고) 메시지오 | 오늘만 20% 할인",
+        "msgmcp_body": "(광고) 메시지오 | 가을 신상품을 확인하세요.\n무료 수신거부: 알림 하단 [수신거부]",
+        "msgmcp_rt": "rt.v1.ad-token",
+        "msgmcp_ad": "1",
+        "msgmcp_unsubscribe_action": "msgmcp_unsubscribe",
+        "msgmcp_unsubscribe_label": "수신거부"
+      },
+      "expected_actions": [
+        {
+          "id": "msgmcp_unsubscribe",
+          "label": "수신거부",
+          "opens": "consent_screen",
+          "target": null,
+          "receipt": null
+        }
+      ]
+    },
+    {
+      "name": "information push has no unsubscribe action",
+      "platform": "android",
+      "golden": "android_info",
+      "message": {
+        "msgmcp_body": "김메시 님, 주문하신 상품이 오늘 도착해요.\n배송 조회는 앱에서 확인하세요.",
+        "msgmcp_channel_id": "orders",
+        "msgmcp_data": "{\"kind\":\"shipping\",\"order_id\":\"1001\"}",
+        "msgmcp_deep_link": "shopapp://orders/1001",
+        "msgmcp_rt": "rt.v1.info-token",
+        "msgmcp_thread": "orders",
+        "msgmcp_title": "주문이 출발했어요",
+        "msgmcp_url": "https://shop.example.com/orders/1001?utm_source=push&utm_medium=app",
+        "msgmcp_v": "1"
+      },
+      "expected_actions": []
+    },
+    {
+      "name": "ios msgmcp.ad without the category still draws the unsubscribe action",
+      "platform": "ios",
+      "message": {
+        "aps": {
+          "alert": {
+            "title": "t",
+            "body": "b"
+          },
+          "mutable-content": 1
+        },
+        "msgmcp": {
+          "v": 1,
+          "ad": true
+        },
+        "msgmcp_rt": "rt.v1.x"
+      },
+      "expected_actions": [
+        {
+          "id": "msgmcp_unsubscribe",
+          "label": "수신거부",
+          "opens": "consent_screen",
+          "target": null,
+          "receipt": null
+        }
+      ]
+    }
+  ],
+  "consent": {
+    "item": {
+      "type": "identify",
+      "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+      "timestamp": "2026-10-14T00:00:00.000Z",
+      "consent": {
+        "push_ad": "DENIED"
+      },
+      "context": {
+        "push": {
+          "device_id": "pdv_00000000000000000000000000000a01",
+          "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+          "screen_id": "msgmcp.consent.v1",
+          "action_id": "msgmcp_unsubscribe"
+        },
+        "library": {
+          "name": "msgmcp-android",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "source": "unsubscribe_action",
+    "result_notice": "메시지오 / 2026-10-14 / 앱 푸시 광고 수신 거부 / 처리 완료"
+  }
+}

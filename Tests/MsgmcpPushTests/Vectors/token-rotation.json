@@ -1,0 +1,307 @@
+{
+  "description": "Token rotation (push-client.schema.json x-semantics.token_rotation, x-sdk-guidance.register_when). sdk cases: acknowledged is the last registration the server answered 200 to (null on first run) and current what the SDK now holds; expected says whether the SDK sends PCL01 and the previous_token it carries (null: omitted). It sends on any change of token, permission, user_id, reset or context, or when the acknowledgement is 24 h old. server cases: which device a register call lands on: existing (the device already holding token), previous (the device holding previous_token takes the new token and keeps its device_id) or new; invalidate names the reason the other device holding previous_token is invalidated with, or null.",
+  "sdk": [
+    {
+      "name": "first run registers without previous token",
+      "acknowledged": null,
+      "current": {
+        "token": "tok-a",
+        "permission": "granted"
+      },
+      "now_ms": 1790000000000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "unchanged within a day sends nothing",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790003600000,
+      "expected": {
+        "send": false,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "unchanged after a day refreshes last seen",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790086400000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "os rotated the token",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-b",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790000060000,
+      "expected": {
+        "send": true,
+        "previous_token": "tok-a"
+      }
+    },
+    {
+      "name": "permission revoked",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "denied",
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790000060000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "app updated",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.3.0"
+        }
+      },
+      "now_ms": 1790000060000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "login",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "granted",
+        "user_id": "user-42@example.com",
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790000060000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    },
+    {
+      "name": "logout",
+      "acknowledged": {
+        "token": "tok-a",
+        "permission": "granted",
+        "context": {
+          "app_version": "3.2.0"
+        },
+        "at_ms": 1790000000000,
+        "user_id": "user-42@example.com"
+      },
+      "current": {
+        "token": "tok-a",
+        "permission": "granted",
+        "reset": true,
+        "context": {
+          "app_version": "3.2.0"
+        }
+      },
+      "now_ms": 1790000060000,
+      "expected": {
+        "send": true,
+        "previous_token": null
+      }
+    }
+  ],
+  "server": [
+    {
+      "name": "new token, no previous token",
+      "has_previous": false,
+      "state": {
+        "token_known": false,
+        "previous_known": false,
+        "same_device": false
+      },
+      "expected": {
+        "device": "new",
+        "invalidate": null
+      }
+    },
+    {
+      "name": "known token re-registers in place",
+      "has_previous": false,
+      "state": {
+        "token_known": true,
+        "previous_known": false,
+        "same_device": false
+      },
+      "expected": {
+        "device": "existing",
+        "invalidate": null
+      }
+    },
+    {
+      "name": "rotation keeps the device id",
+      "has_previous": true,
+      "state": {
+        "token_known": false,
+        "previous_known": true,
+        "same_device": false
+      },
+      "expected": {
+        "device": "previous",
+        "invalidate": null
+      }
+    },
+    {
+      "name": "unknown previous token creates a device",
+      "has_previous": true,
+      "state": {
+        "token_known": false,
+        "previous_known": false,
+        "same_device": false
+      },
+      "expected": {
+        "device": "new",
+        "invalidate": null
+      }
+    },
+    {
+      "name": "both known on different devices",
+      "has_previous": true,
+      "state": {
+        "token_known": true,
+        "previous_known": true,
+        "same_device": false
+      },
+      "expected": {
+        "device": "existing",
+        "invalidate": "unregistered"
+      }
+    },
+    {
+      "name": "retried rotation already applied",
+      "has_previous": true,
+      "state": {
+        "token_known": true,
+        "previous_known": true,
+        "same_device": true
+      },
+      "expected": {
+        "device": "existing",
+        "invalidate": null
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "name": "previous token equal to token",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "previous_token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "web previous endpoint must be https",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "web",
+        "provider": "webpush",
+        "token": "https://fcm.googleapis.com/fcm/send/eXampleSubscriptionId:APA91bVectorEndpoint",
+        "previous_token": "not-a-url",
+        "web_keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0YXV0aGtleTE2Qg"
+        },
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "valid rotation request",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "previous_token": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected": null
+    }
+  ]
+}

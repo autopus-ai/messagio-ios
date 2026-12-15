@@ -1,0 +1,266 @@
+{
+  "description": "PCL03 receipts (push-client.schema.json x-semantics.receipts). transitions: a receipt for event against a delivery in state from; outcome accepted (the state advances) or duplicate (same state, or a move pushcontract.DeliveryAdvances refuses; nothing changes); crm_event is the CRM event the server writes (delivered never; none when the profile's analytics consent is DENIED). requests: the request-level answer for a body (repeat: a body of count copies of receipt with that sent_at); expected is null or the 422 code. results: per-item results of one valid body against the server's state; tokens listed in invalid_tokens fail verification.",
+  "transitions": [
+    {
+      "from": "sent",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": null
+    },
+    {
+      "from": "queued",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": null
+    },
+    {
+      "from": "delivered",
+      "event": "opened",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": "push_opened"
+    },
+    {
+      "from": "sent",
+      "event": "opened",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": "push_opened"
+    },
+    {
+      "from": "expired",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": null
+    },
+    {
+      "from": "delivered",
+      "event": "dismissed",
+      "analytics_denied": false,
+      "outcome": "accepted",
+      "crm_event": "push_dismissed"
+    },
+    {
+      "from": "delivered",
+      "event": "opened",
+      "analytics_denied": true,
+      "outcome": "accepted",
+      "crm_event": null
+    },
+    {
+      "from": "delivered",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "opened",
+      "event": "opened",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "opened",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "opened",
+      "event": "dismissed",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "dismissed",
+      "event": "opened",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "failed",
+      "event": "delivered",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    },
+    {
+      "from": "canceled",
+      "event": "opened",
+      "analytics_denied": false,
+      "outcome": "duplicate",
+      "crm_event": null
+    }
+  ],
+  "requests": [
+    {
+      "name": "one delivered receipt",
+      "body": {
+        "receipts": [
+          {
+            "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+            "event": "delivered",
+            "timestamp": "2026-10-14T00:00:01.000Z"
+          }
+        ],
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": null
+    },
+    {
+      "name": "a full batch of 100",
+      "repeat": {
+        "count": 100,
+        "receipt": {
+          "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": null
+    },
+    {
+      "name": "101 receipts",
+      "repeat": {
+        "count": 101,
+        "receipt": {
+          "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": "batch_limit"
+    },
+    {
+      "name": "empty batch",
+      "body": {
+        "receipts": [],
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "missing sent_at",
+      "body": {
+        "receipts": [
+          {
+            "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+            "event": "opened",
+            "timestamp": "2026-10-14T00:00:01.000Z"
+          }
+        ]
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "unknown event",
+      "body": {
+        "receipts": [
+          {
+            "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+            "event": "clicked",
+            "timestamp": "2026-10-14T00:00:01.000Z"
+          }
+        ],
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "kind and at are not member names",
+      "body": {
+        "receipts": [
+          {
+            "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+            "kind": "delivered",
+            "at": "2026-10-14T00:00:01.000Z"
+          }
+        ],
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "token with a space",
+      "body": {
+        "receipts": [
+          {
+            "receipt_token": "rt v1",
+            "event": "opened",
+            "timestamp": "2026-10-14T00:00:01.000Z"
+          }
+        ],
+        "sent_at": "2026-10-14T00:00:02.000Z"
+      },
+      "expected": "validation_error"
+    }
+  ],
+  "results": [
+    {
+      "name": "invalid token rejected, others applied, replay counted duplicate",
+      "state": {
+        "rt.v1.0001AbCdEfGhIjKlMnOp": "sent",
+        "rt.v1.0002AbCdEfGhIjKlMnOp": "delivered",
+        "rt.v1.0003AbCdEfGhIjKlMnOp": "sent"
+      },
+      "invalid_tokens": [
+        "rt.v1.0009AbCdEfGhIjKlMnOp"
+      ],
+      "receipts": [
+        {
+          "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        {
+          "receipt_token": "rt.v1.0009AbCdEfGhIjKlMnOp",
+          "event": "opened",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        {
+          "receipt_token": "rt.v1.0002AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        {
+          "receipt_token": "rt.v1.0003AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        },
+        {
+          "receipt_token": "rt.v1.0003AbCdEfGhIjKlMnOp",
+          "event": "opened",
+          "timestamp": "2026-10-14T00:00:05.000Z"
+        },
+        {
+          "receipt_token": "rt.v1.0001AbCdEfGhIjKlMnOp",
+          "event": "delivered",
+          "timestamp": "2026-10-14T00:00:01.000Z"
+        }
+      ],
+      "expected": {
+        "accepted": 3,
+        "duplicate": 2,
+        "rejected": [
+          {
+            "index": 1,
+            "code": "receipt_invalid"
+          }
+        ]
+      },
+      "crm_events": [
+        "push_opened"
+      ]
+    }
+  ]
+}

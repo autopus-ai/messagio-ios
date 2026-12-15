@@ -1,0 +1,113 @@
+{
+  "description": "Server time rules. offset = received_at - sent_at; |offset| > 60000 ms adds offset to timestamp (clock_adjusted). Then timestamp < received_at - 30 d is too_old; timestamp > received_at + 10 min is clamped to received_at (clock_adjusted). SDKs use the same rule to drop locally queued items that could only be rejected too_old.",
+  "cases": [
+    {
+      "name": "no sent_at",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": null,
+      "timestamp": "2026-10-03T23:59:55.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:59:55.000Z",
+      "clock_adjusted": false
+    },
+    {
+      "name": "synchronised clock",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-04T00:00:00.000Z",
+      "timestamp": "2026-10-03T23:00:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:00:00.000Z",
+      "clock_adjusted": false
+    },
+    {
+      "name": "offset exactly sixty seconds is not adjusted",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-03T23:59:00.000Z",
+      "timestamp": "2026-10-03T23:58:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:58:00.000Z",
+      "clock_adjusted": false
+    },
+    {
+      "name": "offset just over sixty seconds is adjusted",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-03T23:58:59.999Z",
+      "timestamp": "2026-10-03T23:58:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:59:00.001Z",
+      "clock_adjusted": true
+    },
+    {
+      "name": "device one day behind",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-03T00:00:00.000Z",
+      "timestamp": "2026-10-02T23:59:50.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:59:50.000Z",
+      "clock_adjusted": true
+    },
+    {
+      "name": "device two hours ahead",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-04T02:00:00.000Z",
+      "timestamp": "2026-10-04T01:59:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-03T23:59:00.000Z",
+      "clock_adjusted": true
+    },
+    {
+      "name": "older than thirty days",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": null,
+      "timestamp": "2026-09-03T23:59:59.999Z",
+      "outcome": "too_old",
+      "expected_timestamp": null,
+      "clock_adjusted": false
+    },
+    {
+      "name": "exactly thirty days old",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": null,
+      "timestamp": "2026-09-04T00:00:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-09-04T00:00:00.000Z",
+      "clock_adjusted": false
+    },
+    {
+      "name": "ten minutes ahead is kept",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": null,
+      "timestamp": "2026-10-04T00:10:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-10-04T00:10:00.000Z",
+      "clock_adjusted": false
+    },
+    {
+      "name": "beyond ten minutes ahead is clamped",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": null,
+      "timestamp": "2026-10-04T00:10:00.001Z",
+      "outcome": "clamped",
+      "expected_timestamp": "2026-10-04T00:00:00.000Z",
+      "clock_adjusted": true
+    },
+    {
+      "name": "adjustment pushes past thirty days",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-05T00:00:00.000Z",
+      "timestamp": "2026-09-04T12:00:00.000Z",
+      "outcome": "too_old",
+      "expected_timestamp": null,
+      "clock_adjusted": true
+    },
+    {
+      "name": "adjustment rescues an apparently old event",
+      "received_at": "2026-10-04T00:00:00.000Z",
+      "sent_at": "2026-10-02T00:00:00.000Z",
+      "timestamp": "2026-09-03T00:00:00.000Z",
+      "outcome": "accepted",
+      "expected_timestamp": "2026-09-05T00:00:00.000Z",
+      "clock_adjusted": true
+    }
+  ]
+}

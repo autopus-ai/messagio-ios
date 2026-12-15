@@ -1,0 +1,585 @@
+{
+  "description": "PCL01 device registration (push-client.schema.json device_register_request, x-semantics.register and identity). expected is null when the request passes validation, otherwise the error code PCL01 answers before touching a device (422 validation_error, 403 identity_token_required). subscribed is the answer's subscribed for an accepted request with a valid token. permission_mapping is x-sdk-guidance.permission_mapping as data: the OS value an SDK observes and the permission it sends.",
+  "cases": [
+    {
+      "name": "ios granted with context",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "context": {
+          "app_version": "3.2.0",
+          "os_version": "18.1",
+          "sdk_version": "1.0.0",
+          "locale": "ko-KR",
+          "timezone": "Asia/Seoul"
+        }
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "ios provisional subscribes",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "provisional",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "android denied registers unsubscribed",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "android",
+        "provider": "fcm",
+        "token": "dXk1c2VyX3Rva2Vu:APA91bH-sample_registration_token_for_vectors_0123456789abcdefghijklmnopqrstuvwxyz",
+        "permission": "denied",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": null,
+      "subscribed": false
+    },
+    {
+      "name": "android unknown permission registers unsubscribed",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "android",
+        "provider": "fcm",
+        "token": "dXk1c2VyX3Rva2Vu:APA91bH-sample_registration_token_for_vectors_0123456789abcdefghijklmnopqrstuvwxyz",
+        "permission": "unknown",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": null,
+      "subscribed": false
+    },
+    {
+      "name": "web subscription with keys",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "web",
+        "provider": "webpush",
+        "token": "https://fcm.googleapis.com/fcm/send/eXampleSubscriptionId:APA91bVectorEndpoint",
+        "web_keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0YXV0aGtleTE2Qg"
+        },
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "identified with an identity token",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "user_id": "user-42@example.com",
+        "identity_token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8"
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "logout reset with the rotated anonymous id",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "9a1d2c3b-4e5f-4a6b-9c7d-8e9f0a1b2c3d",
+        "reset": true
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "simulator token is a native token",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "sim-ok-device-1",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": null,
+      "subscribed": true
+    },
+    {
+      "name": "user id without identity token",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "user_id": "user-42@example.com"
+      },
+      "expected": "identity_token_required"
+    },
+    {
+      "name": "identity token without user id",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "identity_token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "reset with user id",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "reset": true,
+        "user_id": "user-42@example.com",
+        "identity_token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "reset false is not a value",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "reset": false
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "platform and provider disagree",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "fcm",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "unknown platform",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "huawei",
+        "provider": "hms",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "web without keys",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "web",
+        "provider": "webpush",
+        "token": "https://fcm.googleapis.com/fcm/send/eXampleSubscriptionId:APA91bVectorEndpoint",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "web endpoint must be https",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "web",
+        "provider": "webpush",
+        "token": "http://push.example.com/x",
+        "web_keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0YXV0aGtleTE2Qg"
+        },
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "ios with web keys",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "web_keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "c2VjcmV0YXV0aGtleTE2Qg"
+        }
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "web auth key of the wrong length",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "web",
+        "provider": "webpush",
+        "token": "https://fcm.googleapis.com/fcm/send/eXampleSubscriptionId:APA91bVectorEndpoint",
+        "web_keys": {
+          "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "auth": "short"
+        },
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "permission outside the enum",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "authorized",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "missing anonymous id",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "uppercase anonymous id",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3F2B8C1E-9D4A-4B7E-8C21-5A6F0E9D1B42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "app id without prefix",
+      "request": {
+        "app_id": "0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "unknown member",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "device_name": "iPhone"
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "unknown context member",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "context": {
+          "ip": "10.0.0.1"
+        }
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "context string over 64 characters",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "context": {
+          "app_version": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expected": "validation_error"
+    },
+    {
+      "name": "empty token",
+      "request": {
+        "app_id": "pap_0123456789abcdef0123456789abcdef",
+        "platform": "ios",
+        "provider": "apns",
+        "token": "",
+        "permission": "granted",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "validation_error"
+    }
+  ],
+  "permission_mapping": [
+    {
+      "platform": "ios",
+      "os_value": "authorized",
+      "permission": "granted"
+    },
+    {
+      "platform": "ios",
+      "os_value": "ephemeral",
+      "permission": "granted"
+    },
+    {
+      "platform": "ios",
+      "os_value": "provisional",
+      "permission": "provisional"
+    },
+    {
+      "platform": "ios",
+      "os_value": "denied",
+      "permission": "denied"
+    },
+    {
+      "platform": "ios",
+      "os_value": "notDetermined",
+      "permission": "unknown"
+    },
+    {
+      "platform": "android",
+      "os_value": "granted",
+      "permission": "granted"
+    },
+    {
+      "platform": "android",
+      "os_value": "refused",
+      "permission": "denied"
+    },
+    {
+      "platform": "android",
+      "os_value": "not_asked",
+      "permission": "unknown"
+    },
+    {
+      "platform": "android",
+      "os_value": "pre33_enabled",
+      "permission": "granted"
+    },
+    {
+      "platform": "android",
+      "os_value": "pre33_disabled",
+      "permission": "denied"
+    },
+    {
+      "platform": "web",
+      "os_value": "granted",
+      "permission": "granted"
+    },
+    {
+      "platform": "web",
+      "os_value": "denied",
+      "permission": "denied"
+    },
+    {
+      "platform": "web",
+      "os_value": "default",
+      "permission": "unknown"
+    }
+  ],
+  "test_enrollment": {
+    "description": "PCL01 test_enrollment (push-client.schema.json x-semantics.test_enrollment). The console test-device enrollment token, opaque to SDKs: an SDK sends it once, on the next registration after it was given one (iOS and Android from the scanned QR, the browser from the #msgmcp_push_test= URL fragment). expected is null when the request passes validation, otherwise the error code PCL01 answers before touching a device; test is whether an accepted request whose token redeems registers a console test device. redemption lists the answers PCL01 gives when the token does not redeem.",
+    "cases": [
+      {
+        "name": "ios test enrollment",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.eyJ3IjoidzEiLCJhIjoicGFwXzAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0.c2lnbmF0dXJlLW9mLXRoZS12ZWN0b3ItdG9rZW4tMDAwMDAwMA"
+        },
+        "expected": null,
+        "test": true
+      },
+      {
+        "name": "android test enrollment",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "android",
+          "provider": "fcm",
+          "token": "dXk1c2VyX3Rva2Vu:APA91bH-sample_registration_token_for_vectors_0123456789abcdefghijklmnopqrstuvwxyz",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.eyJ3IjoidzEiLCJhIjoicGFwXzAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0.c2lnbmF0dXJlLW9mLXRoZS12ZWN0b3ItdG9rZW4tMDAwMDAwMA"
+        },
+        "expected": null,
+        "test": true
+      },
+      {
+        "name": "web test enrollment from the url fragment",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "web",
+          "provider": "webpush",
+          "token": "https://fcm.googleapis.com/fcm/send/eXampleSubscriptionId:APA91bVectorEndpoint",
+          "web_keys": {
+            "p256dh": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "auth": "c2VjcmV0YXV0aGtleTE2Qg"
+          },
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.eyJ3IjoidzEiLCJhIjoicGFwXzAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0.c2lnbmF0dXJlLW9mLXRoZS12ZWN0b3ItdG9rZW4tMDAwMDAwMA"
+        },
+        "expected": null,
+        "test": true
+      },
+      {
+        "name": "no test enrollment is a customer device",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+        },
+        "expected": null,
+        "test": false
+      },
+      {
+        "name": "test enrollment is not a string",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": 1
+        },
+        "expected": "validation_error"
+      },
+      {
+        "name": "empty test enrollment",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": ""
+        },
+        "expected": "validation_error"
+      },
+      {
+        "name": "null test enrollment",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": null
+        },
+        "expected": "validation_error"
+      },
+      {
+        "name": "test enrollment with a space",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.a b"
+        },
+        "expected": "validation_error"
+      },
+      {
+        "name": "test enrollment over 1024 characters",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "expected": "validation_error"
+      },
+      {
+        "name": "test enrollment keeps the body strict",
+        "request": {
+          "app_id": "pap_0123456789abcdef0123456789abcdef",
+          "platform": "ios",
+          "provider": "apns",
+          "token": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "permission": "granted",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "test_enrollment": "pte1.eyJ3IjoidzEiLCJhIjoicGFwXzAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0.c2lnbmF0dXJlLW9mLXRoZS12ZWN0b3ItdG9rZW4tMDAwMDAwMA",
+          "is_test": true
+        },
+        "expected": "validation_error"
+      }
+    ],
+    "redemption": [
+      {
+        "outcome": "invalid",
+        "status": 403,
+        "code": "test_enrollment_invalid"
+      },
+      {
+        "outcome": "limit",
+        "status": 409,
+        "code": "test_device_limit"
+      }
+    ]
+  }
+}

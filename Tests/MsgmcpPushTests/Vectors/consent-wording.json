@@ -1,0 +1,478 @@
+{
+  "description": "SDK push consent (push-client.schema.json x-semantics.consent, wording and result_notice; crm-ingest.schema.json x-semantics.push_consent). wordings: configured is the wording the app configured (null: none); the SDK shows and hashes effective, and warns when the configured wording lacks 광고 (it then falls back to the default, so such a wording is never recorded as consent). wording_hash is the lowercase hex SHA-256 of the UTF-8 bytes of effective. notices: the processing-result notice the consent UI shows. items: CIG04 identify items carrying push consent, validated as batch-payload.json does (mode client is the publishable route, identity_token whether the batch carries one, expected the first rejection code in x-rejection-precedence or null), on a deployment running head 118.",
+  "default_wording": "광고성 정보 수신 동의 (앱 푸시)",
+  "default_screen_id": "msgmcp.consent.v1",
+  "wordings": [
+    {
+      "name": "default wording",
+      "configured": null,
+      "effective": "광고성 정보 수신 동의 (앱 푸시)",
+      "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+      "warning": false
+    },
+    {
+      "name": "customised wording with 광고",
+      "configured": "[메시지오] 광고성 정보 수신 동의",
+      "effective": "[메시지오] 광고성 정보 수신 동의",
+      "wording_hash": "a1927ec390540f555038c095bc60e2e9b8199255ea45b041a3b30dcbe66fc8ef",
+      "warning": false
+    },
+    {
+      "name": "night wording",
+      "configured": "야간 광고성 정보 수신 동의 (앱 푸시, 21시~08시)",
+      "effective": "야간 광고성 정보 수신 동의 (앱 푸시, 21시~08시)",
+      "wording_hash": "2e53b828282571f71c5252f6f2b4e5a07f14be8cf758197ffa1b9740154e8814",
+      "warning": false
+    },
+    {
+      "name": "rejected wording without 광고",
+      "configured": "혜택 알림 동의",
+      "effective": "광고성 정보 수신 동의 (앱 푸시)",
+      "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+      "warning": true
+    },
+    {
+      "name": "rejected empty wording",
+      "configured": "",
+      "effective": "광고성 정보 수신 동의 (앱 푸시)",
+      "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+      "warning": true
+    }
+  ],
+  "notices": [
+    {
+      "sender": "메시지오",
+      "date": "2026-10-14",
+      "kind": "push_ad",
+      "value": "GRANTED",
+      "text": "메시지오 / 2026-10-14 / 앱 푸시 광고 수신 동의 / 처리 완료"
+    },
+    {
+      "sender": "메시지오",
+      "date": "2026-10-14",
+      "kind": "push_ad",
+      "value": "DENIED",
+      "text": "메시지오 / 2026-10-14 / 앱 푸시 광고 수신 거부 / 처리 완료"
+    },
+    {
+      "sender": "메시지오",
+      "date": "2026-10-15",
+      "kind": "push_night",
+      "value": "GRANTED",
+      "text": "메시지오 / 2026-10-15 / 앱 푸시 야간 광고 수신 동의 / 처리 완료"
+    }
+  ],
+  "items": [
+    {
+      "name": "anonymous device grant with wording proof",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "night consent with ad consent",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED",
+          "push_night": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "device deny with wording proof",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "DENIED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "identified grant writes both subjects",
+      "mode": "client",
+      "identity_token": true,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          },
+          "library": {
+            "name": "msgmcp-ios",
+            "version": "1.0.0"
+          }
+        },
+        "user_id": "user-42@example.com"
+      },
+      "expected": null
+    },
+    {
+      "name": "push consent beside analytics consent",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "analytics": "GRANTED",
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "publishable grant without wording proof",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01"
+          }
+        }
+      },
+      "expected": "consent_wording_required"
+    },
+    {
+      "name": "publishable deny without context push",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "DENIED"
+        }
+      },
+      "expected": "consent_wording_required"
+    },
+    {
+      "name": "missing screen id",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_night": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba"
+          }
+        }
+      },
+      "expected": "consent_wording_required"
+    },
+    {
+      "name": "identified grant without identity token",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        },
+        "user_id": "user-42@example.com"
+      },
+      "expected": "identity_token_required"
+    },
+    {
+      "name": "unsubscribe action deny",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "DENIED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1",
+            "action_id": "msgmcp_unsubscribe"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "unsubscribe action cannot grant",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1",
+            "action_id": "msgmcp_unsubscribe"
+          }
+        }
+      },
+      "expected": "consent_not_allowed"
+    },
+    {
+      "name": "push consent value outside the enum",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "UNKNOWN"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": "consent_invalid"
+    },
+    {
+      "name": "uppercase wording hash",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "A01EA37C794AADAA8B0F11C9CC89987A56BE32D08B2170D7FCCE37C62D5225BA",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "device id without prefix",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "unknown context push member",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1",
+            "wording": "광고성 정보 수신 동의 (앱 푸시)"
+          }
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "context push on a track item",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "marketing grant still refused beside push consent",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "marketing": "GRANTED",
+          "push_ad": "GRANTED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a01",
+            "wording_hash": "a01ea37c794aadaa8b0f11c9cc89987a56be32d08b2170d7fcce37c62d5225ba",
+            "screen_id": "msgmcp.consent.v1"
+          }
+        }
+      },
+      "expected": "consent_not_allowed"
+    },
+    {
+      "name": "secret key profile grant needs no wording",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED"
+        },
+        "user_id": "user-42@example.com"
+      },
+      "expected": null
+    },
+    {
+      "name": "secret key device grant",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-14T00:00:00.000Z",
+        "consent": {
+          "push_ad": "GRANTED",
+          "push_night": "DENIED"
+        },
+        "context": {
+          "push": {
+            "device_id": "pdv_00000000000000000000000000000a02"
+          }
+        }
+      },
+      "expected": null
+    }
+  ]
+}

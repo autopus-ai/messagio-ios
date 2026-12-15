@@ -1,0 +1,47 @@
+{
+  "description": "reset() on logout. Each case builds a client with the given consent, identifies with a sendable token when identified is true, tracks queued_before events that stay queued (nothing is answered), then calls reset(). reset forgets the identity token, rotates the anonymous id, keeps the consent choice and clears the queue both in memory and in persisted storage, so a client restarted on the same storage finds nothing from before the reset. track_after_reset events tracked after reset are queued normally, and persisted when consent is granted. queued_after_restart is the queue size of a new client built on the same storage after those events.",
+  "cases": [
+    {
+      "name": "granted consent clears the persisted queue",
+      "consent": "granted",
+      "identified": true,
+      "queued_before": 2,
+      "track_after_reset": 0,
+      "expected": {
+        "queued_after_reset": 0,
+        "queued_after_restart": 0,
+        "anonymous_id_rotated": true,
+        "identity_token_kept": false,
+        "consent_after_reset": "granted"
+      }
+    },
+    {
+      "name": "granted consent keeps persisting what is tracked after reset",
+      "consent": "granted",
+      "identified": false,
+      "queued_before": 3,
+      "track_after_reset": 1,
+      "expected": {
+        "queued_after_reset": 1,
+        "queued_after_restart": 1,
+        "anonymous_id_rotated": true,
+        "identity_token_kept": false,
+        "consent_after_reset": "granted"
+      }
+    },
+    {
+      "name": "pending consent clears the in-memory queue",
+      "consent": "pending",
+      "identified": false,
+      "queued_before": 2,
+      "track_after_reset": 0,
+      "expected": {
+        "queued_after_reset": 0,
+        "queued_after_restart": 0,
+        "anonymous_id_rotated": true,
+        "identity_token_kept": false,
+        "consent_after_reset": "pending"
+      }
+    }
+  ]
+}

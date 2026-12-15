@@ -1,0 +1,243 @@
+{
+  "description": "HS256 identity tokens (crm-ingest.schema.json#/$defs/identity_token). sign: a signer given claims, kid and secrets[secret_kid] must produce exactly token (canonical member order, no whitespace, base64url without padding). verify: the server rule, every failure is 401 identity_token_invalid; reason is diagnostic only. client_sendable: SDKs decode without the secret and attach user_id only while exp > now + 30; a token whose header alg is not HS256 or that is not three base64url JSON segments is refused (sub and exp null). Times are unix seconds.",
+  "workspace_id": "ws_vector_0001",
+  "secrets": {
+    "ik_00000000000000a1": "msk_id_vector-secret-one-AAAAAAAAAAAAAAAAAAAAAAAAA",
+    "ik_00000000000000b2": "msk_id_vector-secret-two-BBBBBBBBBBBBBBBBBBBBBBBBB"
+  },
+  "sign": [
+    {
+      "name": "canonical one-day token",
+      "kid": "ik_00000000000000a1",
+      "secret_kid": "ik_00000000000000a1",
+      "claims": {
+        "wid": "ws_vector_0001",
+        "sub": "user-42@example.com",
+        "iat": 1790000000,
+        "exp": 1790086400
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8"
+    },
+    {
+      "name": "rotated second secret",
+      "kid": "ik_00000000000000b2",
+      "secret_kid": "ik_00000000000000b2",
+      "claims": {
+        "wid": "ws_vector_0001",
+        "sub": "회원-7",
+        "iat": 1790000000,
+        "exp": 1790604800
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYjIifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6Iu2ajOybkC03IiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjE3OTA2MDQ4MDB9.JXhl8JNSvcz5hQtzV4r9LbojBtQ8qKFRzip5dk41dOo"
+    }
+  ],
+  "verify": [
+    {
+      "name": "valid canonical",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790000010,
+      "valid": true
+    },
+    {
+      "name": "valid with typ JWT",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.3tEIyS8ktV19M6O2cPU6rJbR73esGYbhc_zxIYc2HQs",
+      "now": 1790000010,
+      "valid": true
+    },
+    {
+      "name": "valid rotated kid",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYjIifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6Iu2ajOybkC03IiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjE3OTA2MDQ4MDB9.JXhl8JNSvcz5hQtzV4r9LbojBtQ8qKFRzip5dk41dOo",
+      "now": 1790000010,
+      "valid": true
+    },
+    {
+      "name": "valid inside expiry leeway",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790086520,
+      "valid": true
+    },
+    {
+      "name": "expired beyond leeway",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790086521,
+      "valid": false,
+      "reason": "expired"
+    },
+    {
+      "name": "issued in the future beyond leeway",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1789999879,
+      "valid": false,
+      "reason": "not_yet_valid"
+    },
+    {
+      "name": "ttl exactly seven days",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDYwNDgwMH0.V9M391JdnESWw794L2I6-Vxsx9mjHOBm-xbkhVdjhhs",
+      "now": 1790000000,
+      "valid": true
+    },
+    {
+      "name": "ttl over seven days",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDYwNDgwMX0.pSJWGfov5lAWcRwF7qKDKi32xfhnCqPWCDIFsEStJE0",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "ttl_invalid"
+    },
+    {
+      "name": "exp before iat",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc4OTk5OTk5OX0.keHDplX-X1hVFNXzICSnhX9aMKrjBYA3DNiW_KnDO8U",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "ttl_invalid"
+    },
+    {
+      "name": "alg none without signature",
+      "token": "eyJhbGciOiJub25lIiwia2lkIjoiaWtfMDAwMDAwMDAwMDAwMDBhMSJ9.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "malformed"
+    },
+    {
+      "name": "alg none with a signature",
+      "token": "eyJhbGciOiJub25lIiwia2lkIjoiaWtfMDAwMDAwMDAwMDAwMDBhMSJ9.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.4-cDr2Zd2yFhGpmmoMP_ONJ5SG93NdLSszm_olQFqrU",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "alg_not_allowed"
+    },
+    {
+      "name": "alg HS512",
+      "token": "eyJhbGciOiJIUzUxMiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.MDOFcnNrlDRcnTFiiH-f9W9t_7eGDci5uzLNORsGkzo",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "alg_not_allowed"
+    },
+    {
+      "name": "unknown kid",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwZmYifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.5Y2jnm5VxgqNXDSBZVaSm33sgX13RKA4Ryru8bbkMNc",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "unknown_kid"
+    },
+    {
+      "name": "missing kid",
+      "token": "eyJhbGciOiJIUzI1NiJ9.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.mlFDl-XnL73v7R6_MgqyXQlaenj41AgrJpFcLP1FZM0",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "unknown_kid"
+    },
+    {
+      "name": "signed with the other secret",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.F437MCDjDOwUZz8qnymE67-xgt4YQN_vIp0cdLSRO3Q",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "bad_signature"
+    },
+    {
+      "name": "claims tampered after signing",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6ImFkbWluIiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjE3OTAwODY0MDB9.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "bad_signature"
+    },
+    {
+      "name": "foreign workspace",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMiIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.7KgV5LyDVbwyQD9nQrPhhXbtU4z_o63GmoUzY8XONjY",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "workspace_mismatch"
+    },
+    {
+      "name": "extra header member",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEiLCJqa3UiOiJodHRwczovL2V2aWwuZXhhbXBsZSJ9.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.ylm4bg3H0CCMFfa7PXZwW1sZulr19uojBwgt0dT-sE0",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "header_not_allowed"
+    },
+    {
+      "name": "typ other than JWT",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEiLCJ0eXAiOiJhdCtqd3QifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.N9tCovDy9vEsiZ9ijrYLMwTNXPG7_USNjTqGZMHE5pY",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "header_not_allowed"
+    },
+    {
+      "name": "extra claim",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMCwicm9sZSI6ImFkbWluIn0.2HPurp2zau8WOFNk5igae6ASZ9PhoOZo3ljIud18_nE",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "claims_invalid"
+    },
+    {
+      "name": "fractional iat",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InUiLCJpYXQiOjE3OTAwMDAwMDAuNSwiZXhwIjoxNzkwMDg2NDAwfQ.nDoCShIYzZSsVHKLh5iobSZykTGDUC8xtti7imcW2dk",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "claims_invalid"
+    },
+    {
+      "name": "two segments",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0",
+      "now": 1790000000,
+      "valid": false,
+      "reason": "malformed"
+    }
+  ],
+  "client_sendable": [
+    {
+      "name": "fresh token",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790000010,
+      "sendable": true,
+      "sub": "user-42@example.com",
+      "exp": 1790086400
+    },
+    {
+      "name": "exactly thirty seconds left",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790086370,
+      "sendable": false,
+      "sub": "user-42@example.com",
+      "exp": 1790086400
+    },
+    {
+      "name": "thirty-one seconds left",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790086369,
+      "sendable": true,
+      "sub": "user-42@example.com",
+      "exp": 1790086400
+    },
+    {
+      "name": "expired",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYTEifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.KMe-CPe-pnV6K4p7cDVZdZ255GNACxmOUCEkzldS7g8",
+      "now": 1790086401,
+      "sendable": false,
+      "sub": "user-42@example.com",
+      "exp": 1790086400
+    },
+    {
+      "name": "unicode subject",
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImlrXzAwMDAwMDAwMDAwMDAwYjIifQ.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6Iu2ajOybkC03IiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjE3OTA2MDQ4MDB9.JXhl8JNSvcz5hQtzV4r9LbojBtQ8qKFRzip5dk41dOo",
+      "now": 1790000000,
+      "sendable": true,
+      "sub": "회원-7",
+      "exp": 1790604800
+    },
+    {
+      "name": "alg none is not stored",
+      "token": "eyJhbGciOiJub25lIiwia2lkIjoiaWtfMDAwMDAwMDAwMDAwMDBhMSJ9.eyJ3aWQiOiJ3c192ZWN0b3JfMDAwMSIsInN1YiI6InVzZXItNDJAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MTc5MDA4NjQwMH0.",
+      "now": 1790000000,
+      "sendable": false,
+      "sub": null,
+      "exp": null
+    },
+    {
+      "name": "not a JWT",
+      "token": "not-a-token",
+      "now": 1790000000,
+      "sendable": false,
+      "sub": null,
+      "exp": null
+    }
+  ]
+}

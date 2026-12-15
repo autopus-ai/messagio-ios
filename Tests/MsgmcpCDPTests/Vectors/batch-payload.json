@@ -1,0 +1,1089 @@
+{
+  "description": "Client-side item validation (crm-ingest.schema.json x-rejection-precedence). mode client is the publishable route; identity_token says whether the batch carries a token. expected is null when the item is accepted or the first rejection code in precedence order. Byte limits are UTF-8 bytes of compact JSON; trait string limits count Unicode code points. pii_hints: SDKs warn when a key matches x-limits.pii_hint_pattern (case-insensitive).",
+  "cases": [
+    {
+      "name": "anonymous track",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": null
+    },
+    {
+      "name": "track with nested properties at depth two",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "cart.add",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "cart": {
+            "total": 1000,
+            "currency": "KRW"
+          },
+          "tags": [
+            "a",
+            "b"
+          ],
+          "coupon": null,
+          "first": true
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "anonymous identify with analytics consent",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "consent": {
+          "analytics": "GRANTED"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "anonymous marketing opt-out",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "consent": {
+          "marketing": "DENIED"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "identified traits with a token",
+      "mode": "client",
+      "identity_token": true,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "user-42@example.com",
+        "traits": {
+          "plan": "pro",
+          "seats": 5,
+          "beta": true,
+          "phone": "010-1234-5678",
+          "nickname": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "secret marketing grant",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "consent": {
+          "marketing": "GRANTED",
+          "analytics": "GRANTED"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "secret track by user id only",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1"
+      },
+      "expected": null
+    },
+    {
+      "name": "secret prefixed event id",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "cafe24:1234:paid",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": null
+    },
+    {
+      "name": "full context",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "context": {
+          "library": {
+            "name": "msgmcp-browser",
+            "version": "0.1.0"
+          },
+          "app": {
+            "version": "1.2.3"
+          },
+          "os": {
+            "name": "iOS",
+            "version": "18.0"
+          },
+          "locale": "ko-KR",
+          "timezone": "Asia/Seoul"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "millisecond-free timestamp",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00Z"
+      },
+      "expected": null
+    },
+    {
+      "name": "properties exactly 8192 bytes",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "k0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k2": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k3": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k7": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "unknown type",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "page",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "item_invalid"
+    },
+    {
+      "name": "unknown field ip",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "ip": "1.2.3.4"
+      },
+      "expected": "item_invalid"
+    },
+    {
+      "name": "traits on a track",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "traits": {
+          "plan": "pro"
+        }
+      },
+      "expected": "item_invalid"
+    },
+    {
+      "name": "not an object",
+      "mode": "client",
+      "identity_token": false,
+      "item": "signup",
+      "expected": "item_invalid"
+    },
+    {
+      "name": "empty event id",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_id"
+    },
+    {
+      "name": "event id with a space",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "a b",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_id"
+    },
+    {
+      "name": "event id over 128",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_id"
+    },
+    {
+      "name": "missing event id",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_id"
+    },
+    {
+      "name": "space separated timestamp",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04 00:00:00"
+      },
+      "expected": "invalid_timestamp"
+    },
+    {
+      "name": "offset timestamp",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T09:00:00+09:00"
+      },
+      "expected": "invalid_timestamp"
+    },
+    {
+      "name": "missing timestamp",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42"
+      },
+      "expected": "invalid_timestamp"
+    },
+    {
+      "name": "uppercase anonymous id",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3F2B8C1E-9D4A-4B7E-8C21-5A6F0E9D1B42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_anonymous_id"
+    },
+    {
+      "name": "uuid v1 anonymous id",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-1b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_anonymous_id"
+    },
+    {
+      "name": "empty user id",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": ""
+      },
+      "expected": "invalid_user_id"
+    },
+    {
+      "name": "control character in user id",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "a\u0007b"
+      },
+      "expected": "invalid_user_id"
+    },
+    {
+      "name": "no identity",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "identity_missing"
+    },
+    {
+      "name": "uppercase event name",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "Signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_name"
+    },
+    {
+      "name": "phone number in event name",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "otp_01012345678",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_name"
+    },
+    {
+      "name": "bad id outranks bad name",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "",
+        "event": "Signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z"
+      },
+      "expected": "invalid_event_id"
+    },
+    {
+      "name": "properties depth three",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "cart": {
+            "items": [
+              {
+                "sku": "a"
+              }
+            ]
+          }
+        }
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "properties array",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": [
+          1,
+          2
+        ]
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "property key with a space",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "first name": "a"
+        }
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "property string over 1024 bytes",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "note": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        }
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "sixty-five property keys",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "k0": 1,
+          "k1": 1,
+          "k2": 1,
+          "k3": 1,
+          "k4": 1,
+          "k5": 1,
+          "k6": 1,
+          "k7": 1,
+          "k8": 1,
+          "k9": 1,
+          "k10": 1,
+          "k11": 1,
+          "k12": 1,
+          "k13": 1,
+          "k14": 1,
+          "k15": 1,
+          "k16": 1,
+          "k17": 1,
+          "k18": 1,
+          "k19": 1,
+          "k20": 1,
+          "k21": 1,
+          "k22": 1,
+          "k23": 1,
+          "k24": 1,
+          "k25": 1,
+          "k26": 1,
+          "k27": 1,
+          "k28": 1,
+          "k29": 1,
+          "k30": 1,
+          "k31": 1,
+          "k32": 1,
+          "k33": 1,
+          "k34": 1,
+          "k35": 1,
+          "k36": 1,
+          "k37": 1,
+          "k38": 1,
+          "k39": 1,
+          "k40": 1,
+          "k41": 1,
+          "k42": 1,
+          "k43": 1,
+          "k44": 1,
+          "k45": 1,
+          "k46": 1,
+          "k47": 1,
+          "k48": 1,
+          "k49": 1,
+          "k50": 1,
+          "k51": 1,
+          "k52": 1,
+          "k53": 1,
+          "k54": 1,
+          "k55": 1,
+          "k56": 1,
+          "k57": 1,
+          "k58": 1,
+          "k59": 1,
+          "k60": 1,
+          "k61": 1,
+          "k62": 1,
+          "k63": 1,
+          "k64": 1
+        }
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "array of sixty-five items",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "list": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "expected": "properties_invalid"
+    },
+    {
+      "name": "properties 8193 bytes",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "properties": {
+          "k0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k2": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k3": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "k7": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": "properties_too_large"
+    },
+    {
+      "name": "nested trait",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "address": {
+            "city": "Seoul"
+          }
+        }
+      },
+      "expected": "traits_invalid"
+    },
+    {
+      "name": "trait key with uppercase",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "FirstName": "a"
+        }
+      },
+      "expected": "traits_invalid"
+    },
+    {
+      "name": "trait string of 257 characters",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "nickname": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+        }
+      },
+      "expected": "traits_invalid"
+    },
+    {
+      "name": "reserved trait",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "external_id": "c-1"
+        }
+      },
+      "expected": "trait_reserved"
+    },
+    {
+      "name": "email trait (secret key, email channel running)",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": "a@example.com"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "email trait not a string (secret key)",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": 1
+        }
+      },
+      "expected": "traits_invalid"
+    },
+    {
+      "name": "email trait null removes the address (secret key)",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "email trait empty (secret key)",
+      "mode": "secret",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": ""
+        }
+      },
+      "expected": "traits_invalid"
+    },
+    {
+      "name": "email trait null (publishable key)",
+      "mode": "client",
+      "identity_token": true,
+      "item": {
+        "type": "identify",
+        "event_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": null
+        }
+      },
+      "expected": "trait_reserved"
+    },
+    {
+      "name": "email trait (publishable key)",
+      "mode": "client",
+      "identity_token": true,
+      "item": {
+        "type": "identify",
+        "event_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "traits": {
+          "email": "a@example.com"
+        }
+      },
+      "expected": "trait_reserved"
+    },
+    {
+      "name": "consent value",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "consent": {
+          "analytics": "YES"
+        }
+      },
+      "expected": "consent_invalid"
+    },
+    {
+      "name": "empty consent",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "consent": {}
+      },
+      "expected": "consent_invalid"
+    },
+    {
+      "name": "context ip",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "context": {
+          "ip": "1.2.3.4"
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "library without version",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "context": {
+          "library": {
+            "name": "x"
+          }
+        }
+      },
+      "expected": "context_invalid"
+    },
+    {
+      "name": "context over 1024 bytes",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "context": {
+          "library": {
+            "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+            "version": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+          },
+          "app": {
+            "id": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+            "version": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+          },
+          "os": {
+            "name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+            "version": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+          }
+        }
+      },
+      "expected": "context_too_large"
+    },
+    {
+      "name": "user id without a token",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "track",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "event": "signup",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1"
+      },
+      "expected": "identity_token_required"
+    },
+    {
+      "name": "anonymous traits without a token",
+      "mode": "client",
+      "identity_token": false,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "traits": {
+          "plan": "pro"
+        }
+      },
+      "expected": "identity_token_required"
+    },
+    {
+      "name": "client marketing grant even with a token",
+      "mode": "client",
+      "identity_token": true,
+      "item": {
+        "type": "identify",
+        "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+        "timestamp": "2026-10-04T00:00:00.000Z",
+        "user_id": "u1",
+        "consent": {
+          "marketing": "GRANTED"
+        }
+      },
+      "expected": "consent_not_allowed"
+    }
+  ],
+  "pii_hints": [
+    {
+      "key": "user_phone",
+      "hint": true
+    },
+    {
+      "key": "phone",
+      "hint": true
+    },
+    {
+      "key": "telephone",
+      "hint": false
+    },
+    {
+      "key": "email_address",
+      "hint": true
+    },
+    {
+      "key": "cardinal",
+      "hint": false
+    },
+    {
+      "key": "credit_card",
+      "hint": true
+    },
+    {
+      "key": "page.view",
+      "hint": false
+    },
+    {
+      "key": "signup:mobile",
+      "hint": true
+    },
+    {
+      "key": "RRN",
+      "hint": true
+    },
+    {
+      "key": "plan",
+      "hint": false
+    }
+  ],
+  "examples": {
+    "client_batch": {
+      "batch": [
+        {
+          "type": "track",
+          "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "event": "signup",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "timestamp": "2026-10-04T00:00:00.000Z"
+        },
+        {
+          "type": "identify",
+          "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "timestamp": "2026-10-04T00:00:00.000Z",
+          "consent": {
+            "analytics": "GRANTED"
+          }
+        }
+      ],
+      "sent_at": "2026-10-04T00:00:00.000Z"
+    },
+    "secret_batch": {
+      "batch": [
+        {
+          "type": "identify",
+          "event_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "anonymous_id": "3f2b8c1e-9d4a-4b7e-8c21-5a6f0e9d1b42",
+          "timestamp": "2026-10-04T00:00:00.000Z",
+          "user_id": "u1",
+          "traits": {
+            "plan": "pro"
+          },
+          "consent": {
+            "marketing": "GRANTED"
+          }
+        }
+      ],
+      "sent_at": "2026-10-04T00:00:00.000Z"
+    },
+    "result": {
+      "accepted": 1,
+      "duplicate": 0,
+      "rejected": [
+        {
+          "index": 1,
+          "code": "invalid_event_name"
+        }
+      ]
+    }
+  }
+}

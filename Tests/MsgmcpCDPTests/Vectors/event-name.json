@@ -1,0 +1,101 @@
+{
+  "description": "Event names: ^[a-z][a-z0-9_.:]{0,63}$ and no run of six or more ASCII digits. valid false is rejected invalid_event_name.",
+  "cases": [
+    {
+      "name": "signup",
+      "valid": true
+    },
+    {
+      "name": "a",
+      "valid": true
+    },
+    {
+      "name": "page.view",
+      "valid": true
+    },
+    {
+      "name": "checkout:step_2",
+      "valid": true
+    },
+    {
+      "name": "order_12345",
+      "valid": true
+    },
+    {
+      "name": "xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "name": "v2.purchase_completed",
+      "valid": true
+    },
+    {
+      "name": "a1b2c3d4e5",
+      "valid": true
+    },
+    {
+      "name": "year_2026_q4_12345",
+      "valid": true
+    },
+    {
+      "name": "",
+      "valid": false
+    },
+    {
+      "name": "Signup",
+      "valid": false
+    },
+    {
+      "name": "_signup",
+      "valid": false
+    },
+    {
+      "name": "1signup",
+      "valid": false
+    },
+    {
+      "name": ".view",
+      "valid": false
+    },
+    {
+      "name": "sign-up",
+      "valid": false
+    },
+    {
+      "name": "sign up",
+      "valid": false
+    },
+    {
+      "name": "xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "order_123456",
+      "valid": false
+    },
+    {
+      "name": "otp_01012345678",
+      "valid": false
+    },
+    {
+      "name": "가입",
+      "valid": false
+    },
+    {
+      "name": "signup\n",
+      "valid": false
+    },
+    {
+      "name": "cart/add",
+      "valid": false
+    },
+    {
+      "name": "a123456b",
+      "valid": false
+    },
+    {
+      "name": "purchase.",
+      "valid": true
+    }
+  ]
+}
