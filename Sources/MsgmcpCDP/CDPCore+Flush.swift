@@ -35,14 +35,15 @@ extension CDPCore {
         if (trigger == .interval || trigger == .threshold) && nowMs < backoffUntil { return }
         retryWork?.cancel()
         retryWork = nil
-        while true {
+        while !clears.blocked {
             let snapshot = await queue.snapshot()
             if snapshot.isEmpty { return }
             let plan = makePlan(snapshot)
             await queue.remove(ids: plan.dropIds)
             if plan.entries.isEmpty { continue }
+            guard !clears.blocked else { return }
             let outcome = await uploader.send(items: plan.wireItems, sentAt: plan.sentAt, identityToken: plan.identityToken)
-            guard await apply(outcome, to: plan) else { return }
+            guard !clears.blocked, await apply(outcome, to: plan) else { return }
         }
     }
 

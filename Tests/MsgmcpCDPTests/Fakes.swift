@@ -68,6 +68,11 @@ final class ManualScheduler: CDPScheduler, @unchecked Sendable {
 final class FakeTransport: HTTPTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var log: [URLRequest] = []
+    private var nextSend: (@Sendable () -> Void)?
+
+    func interceptNextSend(_ callback: @escaping @Sendable () -> Void) {
+        lock.synchronized { nextSend = callback }
+    }
     private var scripted: [Result<HTTPResponse, Error>] = []
 
     /// Queues responses; once exhausted every request gets 200 with an empty rejection list.
@@ -82,6 +87,11 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
             log.append(request)
             return scripted.isEmpty ? nil : scripted.removeFirst()
         }
+        let interceptor = lock.synchronized { () -> (@Sendable () -> Void)? in
+            defer { nextSend = nil }
+            return nextSend
+        }
+        interceptor?()
         let ok = HTTPResponse(status: 200, body: Data(#"{"accepted":1,"duplicate":0,"rejected":[]}"#.utf8))
         return try (next ?? .success(ok)).get()
     }
@@ -119,7 +129,7 @@ struct Harness {
 
     init(
         consent: String? = nil, random: Double = 0, flushAt: Int = 20, endpoint: String = "https://api.messag.io",
-        uuid: UUIDGenerator = SequentialUUID()
+        uuid: UUIDGenerator = SequentialUUID(), productAnalytics: Bool = false
     ) throws {
         defaults = InMemoryKeyValueStore(consent.map { [CDPCore.consentKey: $0] } ?? [:])
         storage = FileQueueStorage(directory: FileManager.default.temporaryDirectory
@@ -130,6 +140,7 @@ struct Harness {
                 osVersion: "17.0.0", locale: "ko-KR", timezone: "Asia/Seoul")
         )
         config.flushAt = flushAt
+        config.productAnalytics = productAnalytics
         let log = diagnostics
         config.onDiagnostic = { log.append($0) }
         let deps = CDPDependencies(

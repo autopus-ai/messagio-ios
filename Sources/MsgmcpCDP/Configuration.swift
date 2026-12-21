@@ -10,6 +10,8 @@ public struct CDPConfiguration: Sendable {
     public var flushIntervalSeconds: Double
     public var flushAt: Int
     public var maxQueueItems: Int
+    /// Opt-in lifecycle, screen and click signals. Requires granted analytics consent.
+    public var productAnalytics = false
     public var context: DeviceContext
     /// Local drops, PII warnings and delivery problems. Called off the main thread.
     public var onDiagnostic: (@Sendable (CDPDiagnostic) -> Void)?

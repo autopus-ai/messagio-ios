@@ -64,4 +64,53 @@ final class BatchingTests: XCTestCase {
         XCTAssertTrue(h.diagnostics.all.contains(.itemInvalid(eventId: "00000000-0000-4000-8000-000000000002", code: .invalidEventName)))
         XCTAssertTrue(h.diagnostics.all.contains(.piiHint(key: "user_phone")))
     }
+
+    func testPrivacyBoundaryDuringFirstRequestStopsLaterBatches() async throws {
+        enum Boundary: CaseIterable { case none, withdrawal, regrant, reset }
+        for boundary in Boundary.allCases {
+            let h = try Harness(consent: "granted", flushAt: 1000)
+            defer { h.cleanUp() }
+            let client = h.client
+            for _ in 0..<131 { client.track("prior") }
+            h.transport.interceptNextSend {
+                switch boundary {
+                case .none: break
+                case .withdrawal: client.setConsent(analytics: false)
+                case .regrant:
+                    client.setConsent(analytics: false)
+                    client.setConsent(analytics: true)
+                case .reset: client.reset()
+                }
+            }
+            await client.flush()
+            await client.drain()
+            let expected = boundary == .none ? [100, 31] : [100]
+            XCTAssertEqual(h.transport.batches.map(\.count), expected, "\(boundary)")
+            if boundary == .withdrawal { client.setConsent(analytics: true) }
+            client.track("fresh")
+            await client.flush()
+            let events = h.transport.batches.flatMap { $0 }.compactMap { $0["event"]?.stringValue }
+            XCTAssertEqual(events.filter { $0 == "prior" }.count, expected.reduce(0, +), "\(boundary)")
+            XCTAssertEqual(events.last, "fresh")
+        }
+    }
+
+    func testStaleRetryResponseIsNotScheduled() async throws {
+        let h = try Harness(consent: "granted", flushAt: 1000)
+        defer { h.cleanUp() }
+        let client = h.client
+        client.track("prior")
+        h.transport.enqueue(jsonResponse(429, headers: ["Retry-After": "60"]))
+        h.transport.interceptNextSend {
+            client.setConsent(analytics: false)
+            client.setConsent(analytics: true)
+            client.track("fresh")
+        }
+        await client.flush()
+        await client.drain()
+        h.scheduler.fire(delay: 5)
+        await client.drain()
+        XCTAssertEqual(h.transport.batches.flatMap { $0 }.compactMap { $0["event"]?.stringValue }, ["prior", "fresh"])
+        XCTAssertFalse(h.diagnostics.all.contains { if case .retryScheduled = $0 { return true }; return false })
+    }
 }
