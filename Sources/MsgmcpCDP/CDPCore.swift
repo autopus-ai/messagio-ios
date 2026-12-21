@@ -3,6 +3,7 @@ import Foundation
 enum FlushTrigger: Sendable { case manual, interval, threshold, retry }
 
 enum CDPCommand: Sendable {
+    case product(ProductSignal)
     case track(event: String, properties: [String: JSONValue]?)
     case identify(userId: String, token: String, traits: [String: JSONValue]?)
     case consent(analytics: Bool, marketingOptOut: Bool)
@@ -30,9 +31,11 @@ actor CDPCore {
 
     let config: CDPConfiguration
     let deps: CDPDependencies
+    let clears: PendingQueueClears
     let queue: EventQueue
     let uploader: Uploader
     let trigger: @Sendable (FlushTrigger) -> Void
+    private var product = ProductSession()
     var consent = ConsentState.pending
     var anonymousId = ""
     var token: String?
@@ -42,9 +45,10 @@ actor CDPCore {
     var retryWork: ScheduledWork?
     var quietCodesReported: Set<String> = []
 
-    init(config: CDPConfiguration, deps: CDPDependencies, trigger: @escaping @Sendable (FlushTrigger) -> Void) {
+    init(config: CDPConfiguration, deps: CDPDependencies, clears: PendingQueueClears, trigger: @escaping @Sendable (FlushTrigger) -> Void) {
         self.config = config
         self.deps = deps
+        self.clears = clears
         self.trigger = trigger
         let report = config.onDiagnostic
         queue = EventQueue(storage: deps.queueStorage, maxItems: config.maxQueueItems) { report?(.storageFailure($0)) }
@@ -81,10 +85,19 @@ actor CDPCore {
 
     func handle(_ command: CDPCommand) async {
         switch command {
+        case let .product(signal):
+            guard config.productAnalytics, consent == .granted else { return }
+            for item in product.record(signal, at: nowMs) {
+                await track(event: item.event, properties: item.properties)
+            }
         case let .track(event, properties): await track(event: event, properties: properties)
         case let .identify(userId, token, traits): await identify(userId: userId, token: token, traits: traits)
-        case let .consent(analytics, marketingOptOut): await setConsent(analytics: analytics, marketingOptOut: marketingOptOut)
-        case .reset: await reset()
+        case let .consent(analytics, marketingOptOut):
+            await setConsent(analytics: analytics, marketingOptOut: marketingOptOut)
+            if !analytics { clears.complete() }
+        case .reset:
+            await reset()
+            clears.complete()
         case let .flush(trigger, done):
             await flush(trigger)
             done?.resume()
@@ -137,9 +150,12 @@ actor CDPCore {
 
     func setConsent(analytics: Bool, marketingOptOut: Bool) async {
         guard analytics else {
+            product = ProductSession()
             consent = .denied
             deps.keyValueStore.set(ConsentState.denied.rawValue, forKey: Self.consentKey)
             cancelTimers()
+            attempt = 0
+            backoffUntil = 0
             await queue.clear(stopPersisting: true)
             return
         }
@@ -159,6 +175,7 @@ actor CDPCore {
     }
 
     func reset() async {
+        product = ProductSession()
         rotateAnonymousId()
         token = nil
         do { try deps.tokenStore.deleteToken() } catch { report(.storageFailure("token delete failed: \(error)")) }

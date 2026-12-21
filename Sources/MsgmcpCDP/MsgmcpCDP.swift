@@ -1,5 +1,16 @@
 import Foundation
 
+/// The serial worker can be suspended on a network call when a caller withdraws
+/// consent or resets. Stop subsequent sends synchronously, until the worker has
+/// applied every pending queue clear, even if consent is immediately regranted.
+final class PendingQueueClears: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var blocked: Bool { lock.synchronized { count > 0 } }
+    func begin() { lock.synchronized { count += 1 } }
+    func complete() { lock.synchronized { count -= 1 } }
+}
+
 /// msgmcp CRM event client for iOS apps.
 ///
 /// Calls return immediately and are applied in call order on a single background worker, so
@@ -8,6 +19,7 @@ import Foundation
 public final class MsgmcpCDP: Sendable {
     private let channel: AsyncStream<CDPCommand>.Continuation
     private let worker: Task<Void, Never>
+    private let clears = PendingQueueClears()
     /// The configuration and dependencies this client runs on, shared with MsgmcpPush so push
     /// registration and receipts use the same key, endpoint, app id and injected transport.
     package let configuration: CDPConfiguration
@@ -27,7 +39,7 @@ public final class MsgmcpCDP: Sendable {
         var captured: AsyncStream<CDPCommand>.Continuation!
         let stream = AsyncStream<CDPCommand>(bufferingPolicy: .unbounded) { captured = $0 }
         let channel: AsyncStream<CDPCommand>.Continuation = captured
-        let core = CDPCore(config: configuration, deps: dependencies) { trigger in
+        let core = CDPCore(config: configuration, deps: dependencies, clears: clears) { trigger in
             channel.yield(.flush(trigger, nil))
         }
         self.channel = channel
@@ -54,6 +66,18 @@ public final class MsgmcpCDP: Sendable {
         channel.yield(.track(event: event, properties: properties))
     }
 
+    /// Signals foreground entry. BackgroundFlushObserver calls this for UIKit hosts.
+    public func appOpened() { channel.yield(.product(.opened)) }
+
+    /// Signals background entry, before the host flushes its queue.
+    public func appBackgrounded() { channel.yield(.product(.backgrounded)) }
+
+    /// Pass a stable route slug defined by the app, never a URL or a screen title.
+    public func screenViewed(_ key: String) { channel.yield(.product(.screen(key))) }
+
+    /// Pass a stable control slug defined by the app, never visible or user-entered text.
+    public func elementClicked(_ key: String) { channel.yield(.product(.click(key))) }
+
     /// Links this device to `userId`. `token` must be an identity token your backend signed for
     /// that user (sub == userId); the SDK attaches user_id only while it has > 30 s left.
     public func identify(userId: String, token: String, traits: [String: JSONValue]? = nil) {
@@ -64,6 +88,7 @@ public final class MsgmcpCDP: Sendable {
     /// denying clears the queue and stops tracking. `marketingOptOut` sends marketing DENIED
     /// (a publishable key can never grant marketing consent).
     public func setConsent(analytics: Bool, marketingOptOut: Bool = false) {
+        if !analytics { clears.begin() }
         channel.yield(.consent(analytics: analytics, marketingOptOut: marketingOptOut))
     }
 
@@ -77,6 +102,7 @@ public final class MsgmcpCDP: Sendable {
     /// Starts a fresh anonymous identity: new anonymous id, token forgotten, queue cleared.
     /// Call on logout. Consent is kept because it belongs to the device owner's choice.
     public func reset() {
+        clears.begin()
         channel.yield(.reset)
     }
 

@@ -75,6 +75,40 @@ SDK는 토큰 만료까지 30초보다 많이 남아 있을 때만 `user_id`를 
 }
 ```
 
+### 선택 기능 · 제품 행동 분석
+
+`BackgroundFlushObserver`를 메인 액터에서 한 번 생성한 뒤 앱이 실행되는 동안 보관하면 UIKit 전경 진입과 배경 전환을 감지합니다. 직접 생명주기를 연결할 때는 대신 `appOpened()`, `appBackgrounded()`를 호출하세요. 이미 전경에 있을 때 분석 동의를 처음 받았다면 동의 직후에 `appOpened()`를 호출할 수 있습니다.
+
+```swift
+var config = CDPConfiguration(publishableKey: "pk_0123456789abcdef0123456789abcdef")
+config.productAnalytics = true
+let cdp = try MsgmcpCDP(configuration: config)
+let observer = BackgroundFlushObserver(client: cdp) // Retain in the app delegate.
+
+// Only after the user grants analytics consent.
+cdp.setConsent(analytics: true)
+cdp.appOpened()
+// At the corresponding navigation and click callbacks.
+cdp.screenViewed("checkout")
+cdp.elementClicked("pay_button")
+```
+
+분석 동의가 있고 `productAnalytics`를 켰을 때만 아래 신호를 기존 이벤트 큐에 넣습니다. 기본값은 꺼짐입니다. 동의 전에 발생한 신호를 나중에 보내지 않습니다. 화면과 버튼은 직접 연결합니다. URL, 화면 제목, 버튼 문구, 사용자 ID, 입력값은 넘기지 마세요. 코드에 정한 고정 키를 사용하세요. 소문자로 시작하는 영문 소문자, 숫자, 밑줄, 점, 하이픈 조합만 64자까지 허용하며 연속된 숫자 6개 이상은 거부합니다.
+
+| 이벤트 | 기록 시점 |
+|---|---|
+| `session.started` | 첫 활성 신호 직전 및 마지막 활성 신호로부터 30분 이상 지난 다음 활성 신호 직전 |
+| `app.opened` | 전경 진입 |
+| `app.backgrounded` | 활성 신호가 있었던 앱의 배경 전환 |
+| `screen.viewed` | `screenViewed` 호출 시 `screen_key` 기록. 같은 세션에서 동일 화면이 연속되면 생략하고 배경에서 돌아오면 다시 기록 |
+| `element.clicked` | `elementClicked` 호출마다 `element_key` 기록 |
+
+활성 신호는 전경 진입, 화면 조회, 버튼 클릭입니다. 일반 `track` 호출은 세션 기준을 바꾸지 않습니다. 세션은 메모리에서만 유지하며 프로세스 재시작, 동의 철회, 로그아웃 시 `reset()`으로 초기화합니다. 배경 전환만으로 새 세션이 시작되지는 않습니다.
+
+분석 동의를 철회하거나 `reset()`을 호출하면 이미 전송을 시작한 요청은 회수할 수 없지만, 남은 배치는 전송하지 않습니다. 바로 다시 동의해도 이전 배치는 재개되지 않습니다.
+
+예를 들어 전경 진입 → 화면 조회 → 버튼 클릭 → 배경 전환은 세션 시작을 포함하여 최대 5건입니다. 수집된 이벤트는 기존 사용량에 포함될 수 있습니다. 같은 행동을 `track`으로 다시 보내지 마세요. 엄격한 스키마를 쓰는 워크스페이스라면 이벤트명과 속성을 먼저 등록하세요.
+
 ---
 
 ## 앱 푸시 (MsgmcpPush)
